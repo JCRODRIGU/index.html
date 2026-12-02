@@ -158,6 +158,7 @@
       document.getElementById('producto-display').innerText = "Cruza la línea roja sobre el código";
       document.getElementById('precio-display').innerText = "$0";
       document.getElementById('stock-display').innerText = "0";
+      document.getElementById('status').innerText = "✓ Listo para escanear y registrar";
       bloqueado = false;
     }
 
@@ -185,34 +186,36 @@
       document.getElementById('codigo-display').innerText = `LEÍDO: [${codigo}]`;
 
       const item = inventarioDB[codigo];
-      let datosEnvio = {
-        codigo: codigo,
-        producto: "NO ENCONTRADO EN BASE",
-        precio: 0,
-        stock: 0
-      };
 
       if (item) {
         document.getElementById('producto-display').innerText = item.producto;
         document.getElementById('precio-display').innerText = `$${item.precio.toLocaleString('es-CO')}`;
         document.getElementById('stock-display').innerText = item.stock;
 
-        datosEnvio.producto = item.producto;
-        datosEnvio.precio = item.precio;
-        datosEnvio.stock = item.stock;
+        // Solo envía a Google Sheets cuando el producto SÍ existe en INVENT
+        guardarEnHoja({
+          codigo: codigo,
+          producto: item.producto,
+          precio: item.precio,
+          stock: item.stock
+        });
+
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetearPantalla();
+        }, 5000);
       } else {
+        // Si no coincide, avisa en pantalla pero NO envía nada a Google Sheets
         document.getElementById('producto-display').innerText = "❌ No coincide con la base (INVENT)";
         document.getElementById('precio-display').innerText = "-";
         document.getElementById('stock-display').innerText = "-";
+        document.getElementById('status').innerText = "⛔ Código ignorado (no enviado)";
+
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetearPantalla();
+        }, 2000);
       }
-
-      // Enviar a Google Sheets en segundo plano
-      guardarEnHoja(datosEnvio);
-
-      if (resetTimer) clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => {
-        resetearPantalla();
-      }, 5000); 
     }
 
     function iniciarEscaner() {
